@@ -1,0 +1,6 @@
+[
+{"number":101,"title":"Raise fraud-service timeout to 1200ms","service":"fraud-service","status":"open","risk_flags":["config change on tier-1 path"]},
+{"number":102,"title":"Fix typo in notification email templates","service":"notification-service","status":"open","risk_flags":[]},
+{"number":103,"title":"Migrate auth-gateway session store to Redis 7","service":"auth-gateway","status":"open","risk_flags":["data migration","no rollback plan documented"]},
+{"number":104,"title":"Add pricing cache TTL metric","service":"pricing-service","status":"merged","risk_flags":[]}
+]

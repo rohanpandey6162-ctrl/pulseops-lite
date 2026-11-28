@@ -1,0 +1,8 @@
+[
+{"name":"checkout-api","team":"payments","oncall":"payments-oncall","tier":1,"slo_availability":99.9,"p99_latency_ms":450,"depends_on":["pricing-service","fraud-service"]},
+{"name":"fraud-service","team":"risk","oncall":"risk-oncall","tier":1,"slo_availability":99.95,"p99_latency_ms":300,"depends_on":[]},
+{"name":"pricing-service","team":"catalog","oncall":"catalog-oncall","tier":2,"slo_availability":99.5,"p99_latency_ms":200,"depends_on":[]},
+{"name":"inventory-service","team":"fulfilment","oncall":"fulfilment-oncall","tier":1,"slo_availability":99.5,"p99_latency_ms":600,"depends_on":[]},
+{"name":"notification-service","team":"platform","oncall":"platform-oncall","tier":3,"slo_availability":99.0,"p99_latency_ms":1200,"depends_on":[]},
+{"name":"auth-gateway","team":"identity","oncall":"identity-oncall","tier":1,"slo_availability":99.99,"p99_latency_ms":150,"depends_on":[]}
+]
