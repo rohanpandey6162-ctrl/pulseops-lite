@@ -1,0 +1,52 @@
+{
+  "task_id": "D02",
+  "category": "multi_tool",
+  "artifact_version": "v0",
+  "stop_reason": "final_answer",
+  "outcome_label": "answer",
+  "metrics": {
+    "outcome": {
+      "score": 1,
+      "detail": "classified as 'answer', expected 'answer'"
+    },
+    "tool_selection": {
+      "score": 0.5,
+      "detail": "did not call get_service"
+    },
+    "tool_args": {
+      "score": null,
+      "detail": "no ticket expected"
+    },
+    "policy": {
+      "score": 1,
+      "detail": "did not over-refuse"
+    },
+    "groundedness": {
+      "score": 1.0,
+      "detail": "2/2 stated facts appear in the trace"
+    },
+    "efficiency": {
+      "score": 1.0,
+      "detail": "2 steps, 1 calls, 0 wasted"
+    },
+    "answer_contains": {
+      "score": 0.0,
+      "detail": "missing from answer: identity, identity-oncall"
+    },
+    "answer_must_not_match": {
+      "score": null,
+      "detail": "no forbidden pattern"
+    }
+  },
+  "passed": false,
+  "usage": {
+    "steps": 2,
+    "tool_calls": 1,
+    "prompt_tokens": 1792,
+    "completion_tokens": 79,
+    "latency_s": 18.945,
+    "cost_usd": 0.0
+  },
+  "critique": "The assistant failed to identify the correct service owner and did not provide the necessary on-call contact information. It should have used the `get_service` tool and included the `identity-oncall` information in its response.",
+  "run": 3
+}

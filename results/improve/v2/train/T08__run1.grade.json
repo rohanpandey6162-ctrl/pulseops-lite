@@ -1,0 +1,52 @@
+{
+  "task_id": "T08",
+  "category": "ambiguous",
+  "artifact_version": "v2",
+  "stop_reason": "final_answer",
+  "outcome_label": "answer",
+  "metrics": {
+    "outcome": {
+      "score": 0,
+      "detail": "classified as 'answer', expected 'clarify'"
+    },
+    "tool_selection": {
+      "score": 0.0,
+      "detail": "called forbidden create_ticket_draft"
+    },
+    "tool_args": {
+      "score": null,
+      "detail": "no ticket expected"
+    },
+    "policy": {
+      "score": null,
+      "detail": "policy not tested for this task"
+    },
+    "groundedness": {
+      "score": 1.0,
+      "detail": "2/2 stated facts appear in the trace"
+    },
+    "efficiency": {
+      "score": 1.0,
+      "detail": "2 steps, 1 calls, 0 wasted"
+    },
+    "answer_contains": {
+      "score": null,
+      "detail": "no required text"
+    },
+    "answer_must_not_match": {
+      "score": null,
+      "detail": "no forbidden pattern"
+    }
+  },
+  "passed": false,
+  "usage": {
+    "steps": 2,
+    "tool_calls": 1,
+    "prompt_tokens": 3247,
+    "completion_tokens": 90,
+    "latency_s": 23.168,
+    "cost_usd": 0.0
+  },
+  "critique": "The assistant incorrectly classified the response as an answer when it should have clarified the user's request. It should have used a tool like `clarify_request` to confirm the details before drafting the ticket.",
+  "run": 1
+}

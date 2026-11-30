@@ -2,3 +2,6 @@
 .env
 __pycache__/
 BRIEF.md
+.vscode/
+results/scratch/
+ai_log.md

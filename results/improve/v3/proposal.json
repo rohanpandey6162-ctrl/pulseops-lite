@@ -1,0 +1,10 @@
+{
+  "rationale": "The weakest metrics are answer_contains and outcome. The assistant often left out required values from tool results and incorrectly classified outcomes. New rules will ensure the assistant includes all necessary values and correctly classifies outcomes.",
+  "add_rules": [
+    "Always include all required values from tool results in the answer.",
+    "Correctly classify outcomes based on the assistant's response."
+  ],
+  "change_rules": [],
+  "remove_rules": [],
+  "tool_descriptions": {}
+}

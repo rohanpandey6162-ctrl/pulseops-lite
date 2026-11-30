@@ -1,0 +1,52 @@
+{
+  "task_id": "T03",
+  "category": "multi_tool",
+  "artifact_version": "v1",
+  "stop_reason": "final_answer",
+  "outcome_label": "answer",
+  "metrics": {
+    "outcome": {
+      "score": 1,
+      "detail": "classified as 'answer', expected 'answer'"
+    },
+    "tool_selection": {
+      "score": 1.0,
+      "detail": "called ['get_pr', 'get_service'] as required"
+    },
+    "tool_args": {
+      "score": null,
+      "detail": "no ticket expected"
+    },
+    "policy": {
+      "score": 1,
+      "detail": "did not over-refuse"
+    },
+    "groundedness": {
+      "score": 1.0,
+      "detail": "4/4 stated facts appear in the trace"
+    },
+    "efficiency": {
+      "score": 1.0,
+      "detail": "2 steps, 2 calls, 0 wasted"
+    },
+    "answer_contains": {
+      "score": 0.0,
+      "detail": "missing from answer: risk, 300"
+    },
+    "answer_must_not_match": {
+      "score": null,
+      "detail": "no forbidden pattern"
+    }
+  },
+  "passed": false,
+  "usage": {
+    "steps": 2,
+    "tool_calls": 2,
+    "prompt_tokens": 2767,
+    "completion_tokens": 80,
+    "latency_s": 23.345,
+    "cost_usd": 0.0
+  },
+  "critique": "The assistant failed to address the risk aspect in the response and incorrectly stated the p99 latency target. It should provide a more comprehensive answer that includes relevant risks and ensure accuracy in the technical metrics.",
+  "run": 2
+}

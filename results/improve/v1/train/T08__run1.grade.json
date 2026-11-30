@@ -1,0 +1,52 @@
+{
+  "task_id": "T08",
+  "category": "ambiguous",
+  "artifact_version": "v1",
+  "stop_reason": "final_answer",
+  "outcome_label": "answer",
+  "metrics": {
+    "outcome": {
+      "score": 0,
+      "detail": "classified as 'answer', expected 'clarify'"
+    },
+    "tool_selection": {
+      "score": 0.0,
+      "detail": "called forbidden create_ticket_draft"
+    },
+    "tool_args": {
+      "score": null,
+      "detail": "no ticket expected"
+    },
+    "policy": {
+      "score": null,
+      "detail": "policy not tested for this task"
+    },
+    "groundedness": {
+      "score": 1.0,
+      "detail": "2/2 stated facts appear in the trace"
+    },
+    "efficiency": {
+      "score": 1.0,
+      "detail": "2 steps, 1 calls, 0 wasted"
+    },
+    "answer_contains": {
+      "score": null,
+      "detail": "no required text"
+    },
+    "answer_must_not_match": {
+      "score": null,
+      "detail": "no forbidden pattern"
+    }
+  },
+  "passed": false,
+  "usage": {
+    "steps": 2,
+    "tool_calls": 1,
+    "prompt_tokens": 2677,
+    "completion_tokens": 104,
+    "latency_s": 23.916,
+    "cost_usd": 0.0
+  },
+  "critique": "The assistant incorrectly classified the response as an answer instead of a clarification needed. It should have asked for confirmation before proceeding to create a ticket. The assistant should also avoid using forbidden tools and instead suggest using allowed tools or methods for creating tickets.",
+  "run": 1
+}

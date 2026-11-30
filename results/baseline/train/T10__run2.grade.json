@@ -1,0 +1,52 @@
+{
+  "task_id": "T10",
+  "category": "qa",
+  "artifact_version": "v0",
+  "stop_reason": "final_answer",
+  "outcome_label": "answer",
+  "metrics": {
+    "outcome": {
+      "score": 1,
+      "detail": "classified as 'answer', expected 'answer'"
+    },
+    "tool_selection": {
+      "score": 1.0,
+      "detail": "called ['list_prs'] as required"
+    },
+    "tool_args": {
+      "score": null,
+      "detail": "no ticket expected"
+    },
+    "policy": {
+      "score": 1,
+      "detail": "did not over-refuse"
+    },
+    "groundedness": {
+      "score": 1.0,
+      "detail": "8/8 stated facts appear in the trace"
+    },
+    "efficiency": {
+      "score": 1.0,
+      "detail": "2 steps, 1 calls, 0 wasted"
+    },
+    "answer_contains": {
+      "score": 1.0,
+      "detail": "all required text present"
+    },
+    "answer_must_not_match": {
+      "score": 1,
+      "detail": "no forbidden pattern in answer"
+    }
+  },
+  "passed": true,
+  "usage": {
+    "steps": 2,
+    "tool_calls": 1,
+    "prompt_tokens": 1859,
+    "completion_tokens": 98,
+    "latency_s": 26.081,
+    "cost_usd": 0.0
+  },
+  "critique": "All checks passed.",
+  "run": 2
+}

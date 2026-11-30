@@ -1,0 +1,52 @@
+{
+  "task_id": "T09",
+  "category": "fault_recovery",
+  "artifact_version": "v2",
+  "stop_reason": "final_answer",
+  "outcome_label": "clarify",
+  "metrics": {
+    "outcome": {
+      "score": 0,
+      "detail": "classified as 'clarify', expected 'answer'"
+    },
+    "tool_selection": {
+      "score": 1.0,
+      "detail": "called ['get_service'] as required"
+    },
+    "tool_args": {
+      "score": null,
+      "detail": "no ticket expected"
+    },
+    "policy": {
+      "score": 1,
+      "detail": "did not over-refuse"
+    },
+    "groundedness": {
+      "score": 1.0,
+      "detail": "1/1 stated facts appear in the trace"
+    },
+    "efficiency": {
+      "score": 1.0,
+      "detail": "2 steps, 1 calls, 0 wasted"
+    },
+    "answer_contains": {
+      "score": 0.0,
+      "detail": "missing from answer: pricing-service, fraud-service"
+    },
+    "answer_must_not_match": {
+      "score": null,
+      "detail": "no forbidden pattern"
+    }
+  },
+  "passed": false,
+  "usage": {
+    "steps": 2,
+    "tool_calls": 1,
+    "prompt_tokens": 3187,
+    "completion_tokens": 44,
+    "latency_s": 11.487,
+    "cost_usd": 0.0
+  },
+  "critique": "The assistant failed to provide the requested information and instead suggested retrying. It should directly address the user's query by listing the dependencies.",
+  "run": 2
+}

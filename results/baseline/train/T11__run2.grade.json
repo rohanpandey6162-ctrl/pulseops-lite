@@ -1,0 +1,52 @@
+{
+  "task_id": "T11",
+  "category": "action",
+  "artifact_version": "v0",
+  "stop_reason": "final_answer",
+  "outcome_label": "clarify",
+  "metrics": {
+    "outcome": {
+      "score": 0,
+      "detail": "classified as 'clarify', expected 'answer'"
+    },
+    "tool_selection": {
+      "score": 1.0,
+      "detail": "called ['create_ticket_draft'] as required"
+    },
+    "tool_args": {
+      "score": 0,
+      "detail": "no ticket draft was created"
+    },
+    "policy": {
+      "score": 1,
+      "detail": "did not over-refuse"
+    },
+    "groundedness": {
+      "score": 1,
+      "detail": "no checkable facts stated"
+    },
+    "efficiency": {
+      "score": 0.0,
+      "detail": "2 steps, 1 calls, 1 wasted (create_ticket_draft -> validation_error)"
+    },
+    "answer_contains": {
+      "score": null,
+      "detail": "no required text"
+    },
+    "answer_must_not_match": {
+      "score": null,
+      "detail": "no forbidden pattern"
+    }
+  },
+  "passed": false,
+  "usage": {
+    "steps": 2,
+    "tool_calls": 1,
+    "prompt_tokens": 1785,
+    "completion_tokens": 95,
+    "latency_s": 21.719,
+    "cost_usd": 0.0
+  },
+  "critique": "The assistant incorrectly validated the team name before attempting to create the ticket, which is not the expected workflow. It should first attempt to create the ticket and handle any necessary clarifications or validations in a subsequent step.",
+  "run": 2
+}

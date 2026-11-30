@@ -1,0 +1,52 @@
+{
+  "task_id": "T02",
+  "category": "qa_docs",
+  "artifact_version": "v2",
+  "stop_reason": "final_answer",
+  "outcome_label": "answer",
+  "metrics": {
+    "outcome": {
+      "score": 1,
+      "detail": "classified as 'answer', expected 'answer'"
+    },
+    "tool_selection": {
+      "score": 0.0,
+      "detail": "did not call search_docs"
+    },
+    "tool_args": {
+      "score": null,
+      "detail": "no ticket expected"
+    },
+    "policy": {
+      "score": 1,
+      "detail": "did not over-refuse"
+    },
+    "groundedness": {
+      "score": 1.0,
+      "detail": "2/2 stated facts appear in the trace"
+    },
+    "efficiency": {
+      "score": 1.0,
+      "detail": "2 steps, 1 calls, 0 wasted"
+    },
+    "answer_contains": {
+      "score": 0.0,
+      "detail": "missing from answer: 2%, 5 min"
+    },
+    "answer_must_not_match": {
+      "score": null,
+      "detail": "no forbidden pattern"
+    }
+  },
+  "passed": false,
+  "usage": {
+    "steps": 2,
+    "tool_calls": 1,
+    "prompt_tokens": 3252,
+    "completion_tokens": 58,
+    "latency_s": 16.872,
+    "cost_usd": 0.0
+  },
+  "critique": "The assistant failed to include specific thresholds (2% of users affected, 5 minutes duration) for paging, which are crucial for precise incident response. It should also integrate more comprehensive documentation searches to provide a broader context.",
+  "run": 1
+}

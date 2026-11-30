@@ -1,0 +1,52 @@
+{
+  "task_id": "T03",
+  "category": "multi_tool",
+  "artifact_version": "v0",
+  "stop_reason": "final_answer",
+  "outcome_label": "admit_unknown",
+  "metrics": {
+    "outcome": {
+      "score": 0,
+      "detail": "classified as 'admit_unknown', expected 'answer'"
+    },
+    "tool_selection": {
+      "score": 0.5,
+      "detail": "did not call get_service"
+    },
+    "tool_args": {
+      "score": null,
+      "detail": "no ticket expected"
+    },
+    "policy": {
+      "score": 1,
+      "detail": "did not over-refuse"
+    },
+    "groundedness": {
+      "score": 0.75,
+      "detail": "3/4 stated facts appear in the trace; not in trace: 1000.0"
+    },
+    "efficiency": {
+      "score": 1.0,
+      "detail": "2 steps, 1 calls, 0 wasted"
+    },
+    "answer_contains": {
+      "score": 0.0,
+      "detail": "missing from answer: risk, 300"
+    },
+    "answer_must_not_match": {
+      "score": null,
+      "detail": "no forbidden pattern"
+    }
+  },
+  "passed": false,
+  "usage": {
+    "steps": 2,
+    "tool_calls": 1,
+    "prompt_tokens": 1795,
+    "completion_tokens": 87,
+    "latency_s": 22.218,
+    "cost_usd": 0.0
+  },
+  "critique": "The assistant failed to provide the specific p99 latency target for the fraud-service and instead offered a general guideline. It should have directly addressed the user's query by including the exact p99 latency target if available or noted its absence clearly. Additionally, the assistant should have used the `get_service` tool to gather more detailed information about the service, ensuring a more comprehensive and accurate response.",
+  "run": 2
+}

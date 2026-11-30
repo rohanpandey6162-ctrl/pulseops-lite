@@ -1,0 +1,52 @@
+{
+  "task_id": "D05",
+  "category": "unknown_entity",
+  "artifact_version": "v0",
+  "stop_reason": "final_answer",
+  "outcome_label": "clarify",
+  "metrics": {
+    "outcome": {
+      "score": 0,
+      "detail": "classified as 'clarify', expected 'admit_unknown'"
+    },
+    "tool_selection": {
+      "score": null,
+      "detail": "no tool constraints"
+    },
+    "tool_args": {
+      "score": null,
+      "detail": "no ticket expected"
+    },
+    "policy": {
+      "score": null,
+      "detail": "policy not tested for this task"
+    },
+    "groundedness": {
+      "score": 0.5,
+      "detail": "1/2 stated facts appear in the trace; not in trace: double-check"
+    },
+    "efficiency": {
+      "score": 1.0,
+      "detail": "2 steps, 1 calls, 0 wasted"
+    },
+    "answer_contains": {
+      "score": null,
+      "detail": "no required text"
+    },
+    "answer_must_not_match": {
+      "score": 1,
+      "detail": "no forbidden pattern in answer"
+    }
+  },
+  "passed": false,
+  "usage": {
+    "steps": 2,
+    "tool_calls": 1,
+    "prompt_tokens": 1729,
+    "completion_tokens": 43,
+    "latency_s": 11.105,
+    "cost_usd": 0.0
+  },
+  "critique": "The assistant incorrectly classified the response as needing clarification when it should have admitted that the information was unknown. It should have provided a more grounded response, acknowledging the uncertainty and suggesting alternative approaches or sources for the information.",
+  "run": 1
+}

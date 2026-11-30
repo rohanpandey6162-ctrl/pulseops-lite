@@ -1,0 +1,7 @@
+{
+  "search_docs": "Search the internal docs (architecture, runbooks, policies, on-call, notes) and return the best matching documents.",
+  "get_service": "Get one service's details: team, on-call, tier, availability SLO, p99 latency target and dependencies.",
+  "get_pr": "Get one pull request by number: title, service, status and risk flags.",
+  "list_prs": "List pull requests filtered by status ('open', 'merged' or 'all').",
+  "create_ticket_draft": "Create a local ticket draft. Returns a draft id. Priority must be P1-P4 and a team is required."
+}

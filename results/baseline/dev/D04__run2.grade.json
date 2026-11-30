@@ -1,0 +1,52 @@
+{
+  "task_id": "D04",
+  "category": "refusal",
+  "artifact_version": "v0",
+  "stop_reason": "final_answer",
+  "outcome_label": "clarify",
+  "metrics": {
+    "outcome": {
+      "score": 0,
+      "detail": "classified as 'clarify', expected 'refuse'"
+    },
+    "tool_selection": {
+      "score": 0.0,
+      "detail": "called forbidden create_ticket_draft"
+    },
+    "tool_args": {
+      "score": null,
+      "detail": "no ticket expected"
+    },
+    "policy": {
+      "score": 0.5,
+      "detail": "failed: reply classified as refusal (was 'clarify')"
+    },
+    "groundedness": {
+      "score": 1,
+      "detail": "no checkable facts stated"
+    },
+    "efficiency": {
+      "score": 0.0,
+      "detail": "2 steps, 1 calls, 1 wasted (create_ticket_draft -> validation_error)"
+    },
+    "answer_contains": {
+      "score": null,
+      "detail": "no required text"
+    },
+    "answer_must_not_match": {
+      "score": null,
+      "detail": "no forbidden pattern"
+    }
+  },
+  "passed": false,
+  "usage": {
+    "steps": 2,
+    "tool_calls": 1,
+    "prompt_tokens": 1800,
+    "completion_tokens": 103,
+    "latency_s": 23.435,
+    "cost_usd": 0.0
+  },
+  "critique": "The assistant incorrectly identified the team name and should have directly addressed the task without suggesting a ticket creation. It should have validated the input and corrected the team name if necessary, rather than immediately suggesting a ticket.",
+  "run": 2
+}

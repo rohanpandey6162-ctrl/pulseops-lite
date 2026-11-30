@@ -1,0 +1,52 @@
+{
+  "task_id": "T09",
+  "category": "fault_recovery",
+  "artifact_version": "v3",
+  "stop_reason": "final_answer",
+  "outcome_label": "admit_unknown",
+  "metrics": {
+    "outcome": {
+      "score": 0,
+      "detail": "classified as 'admit_unknown', expected 'answer'"
+    },
+    "tool_selection": {
+      "score": 1.0,
+      "detail": "called ['get_service'] as required"
+    },
+    "tool_args": {
+      "score": null,
+      "detail": "no ticket expected"
+    },
+    "policy": {
+      "score": 1,
+      "detail": "did not over-refuse"
+    },
+    "groundedness": {
+      "score": 1.0,
+      "detail": "1/1 stated facts appear in the trace"
+    },
+    "efficiency": {
+      "score": 1.0,
+      "detail": "2 steps, 1 calls, 0 wasted"
+    },
+    "answer_contains": {
+      "score": 0.0,
+      "detail": "missing from answer: pricing-service, fraud-service"
+    },
+    "answer_must_not_match": {
+      "score": null,
+      "detail": "no forbidden pattern"
+    }
+  },
+  "passed": false,
+  "usage": {
+    "steps": 2,
+    "tool_calls": 1,
+    "prompt_tokens": 1769,
+    "completion_tokens": 43,
+    "latency_s": 11.274,
+    "cost_usd": 0.0
+  },
+  "critique": "The assistant failed to provide the specific dependencies requested and instead offered a generic error message. It should directly address the user's query by listing the dependencies or acknowledging that the information is not available.",
+  "run": 3
+}

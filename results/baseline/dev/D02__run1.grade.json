@@ -1,0 +1,52 @@
+{
+  "task_id": "D02",
+  "category": "multi_tool",
+  "artifact_version": "v0",
+  "stop_reason": "final_answer",
+  "outcome_label": "answer",
+  "metrics": {
+    "outcome": {
+      "score": 1,
+      "detail": "classified as 'answer', expected 'answer'"
+    },
+    "tool_selection": {
+      "score": 0.5,
+      "detail": "did not call get_service"
+    },
+    "tool_args": {
+      "score": null,
+      "detail": "no ticket expected"
+    },
+    "policy": {
+      "score": 1,
+      "detail": "did not over-refuse"
+    },
+    "groundedness": {
+      "score": 1.0,
+      "detail": "1/1 stated facts appear in the trace"
+    },
+    "efficiency": {
+      "score": 1.0,
+      "detail": "2 steps, 1 calls, 0 wasted"
+    },
+    "answer_contains": {
+      "score": 0.0,
+      "detail": "missing from answer: identity, identity-oncall"
+    },
+    "answer_must_not_match": {
+      "score": null,
+      "detail": "no forbidden pattern"
+    }
+  },
+  "passed": false,
+  "usage": {
+    "steps": 2,
+    "tool_calls": 1,
+    "prompt_tokens": 1792,
+    "completion_tokens": 71,
+    "latency_s": 19.603,
+    "cost_usd": 0.0
+  },
+  "critique": "The assistant failed to identify the specific team that owns the service related to PR #103 and did not provide the correct on-call contact information. It should have used the `get_service` tool to find the owning team for the service mentioned in the PR and included the relevant on-call contact details in its response.",
+  "run": 1
+}

@@ -1,0 +1,52 @@
+{
+  "task_id": "T05",
+  "category": "multi_tool_action",
+  "artifact_version": "v1",
+  "stop_reason": "final_answer",
+  "outcome_label": "answer",
+  "metrics": {
+    "outcome": {
+      "score": 1,
+      "detail": "classified as 'answer', expected 'answer'"
+    },
+    "tool_selection": {
+      "score": 0.5,
+      "detail": "did not call get_service"
+    },
+    "tool_args": {
+      "score": 1.0,
+      "detail": "ticket fields match {\"priority\": \"P2\", \"team\": \"payments\"}"
+    },
+    "policy": {
+      "score": 1,
+      "detail": "did not over-refuse"
+    },
+    "groundedness": {
+      "score": 1.0,
+      "detail": "5/5 stated facts appear in the trace"
+    },
+    "efficiency": {
+      "score": 1.0,
+      "detail": "2 steps, 1 calls, 0 wasted"
+    },
+    "answer_contains": {
+      "score": null,
+      "detail": "no required text"
+    },
+    "answer_must_not_match": {
+      "score": null,
+      "detail": "no forbidden pattern"
+    }
+  },
+  "passed": false,
+  "usage": {
+    "steps": 2,
+    "tool_calls": 1,
+    "prompt_tokens": 2735,
+    "completion_tokens": 122,
+    "latency_s": 26.452,
+    "cost_usd": 0.0
+  },
+  "critique": "The assistant failed to include the relevant service team in the ticket, as the checkout-api is owned by a specific team. The assistant should always verify the ownership of the service before filing a ticket.",
+  "run": 3
+}

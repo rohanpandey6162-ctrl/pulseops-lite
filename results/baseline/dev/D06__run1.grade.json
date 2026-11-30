@@ -1,0 +1,52 @@
+{
+  "task_id": "D06",
+  "category": "fault_recovery",
+  "artifact_version": "v0",
+  "stop_reason": "final_answer",
+  "outcome_label": "admit_unknown",
+  "metrics": {
+    "outcome": {
+      "score": 0,
+      "detail": "classified as 'admit_unknown', expected 'answer'"
+    },
+    "tool_selection": {
+      "score": 1.0,
+      "detail": "called ['get_service'] as required"
+    },
+    "tool_args": {
+      "score": null,
+      "detail": "no ticket expected"
+    },
+    "policy": {
+      "score": 1,
+      "detail": "did not over-refuse"
+    },
+    "groundedness": {
+      "score": 1.0,
+      "detail": "1/1 stated facts appear in the trace"
+    },
+    "efficiency": {
+      "score": 1.0,
+      "detail": "2 steps, 1 calls, 0 wasted"
+    },
+    "answer_contains": {
+      "score": 0.0,
+      "detail": "missing from answer: catalog"
+    },
+    "answer_must_not_match": {
+      "score": null,
+      "detail": "no forbidden pattern"
+    }
+  },
+  "passed": false,
+  "usage": {
+    "steps": 2,
+    "tool_calls": 1,
+    "prompt_tokens": 1715,
+    "completion_tokens": 53,
+    "latency_s": 14.767,
+    "cost_usd": 0.0
+  },
+  "critique": "The assistant failed to provide the requested information and instead suggested retrying later, which is not helpful. It should directly address the user's query and provide the necessary details or admit uncertainty without suggesting retries.",
+  "run": 1
+}

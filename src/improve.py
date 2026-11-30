@@ -1,16 +1,19 @@
-"""Improvement loop: use TRAIN grades to propose a better artifact version, keep it only if train does not get worse.
+"""Improvement loop: use TRAIN grades to propose small EDITS to the agent's system prompt and tool
+descriptions, and keep the new version only if train does not get worse.
 
   python src/improve.py --start v0 --iterations 2 --runs 3
 
-Never touches the dev split. The proposer LLM is shown failures grouped by category,
-but never task ids or task prompts.
+- Few-shots are frozen: the proposer cannot change them.
+- The proposer adds 1-3 new rules to the existing prompt. It may change or remove an existing rule only
+  by quoting that rule and giving a reason; the code applies the edits, so nothing is dropped silently.
+- Never touches the dev split. The proposer sees failures grouped by category, never task ids or prompts.
 """
 import argparse
 import difflib
 import json
 import re
 import sys
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 from agent import ROOT, load_artifact
@@ -25,10 +28,23 @@ TOOL_NAMES = [s["function"]["name"] for s in get_tool_schemas()]
 FILES = ("system_prompt.md", "tool_descriptions.json", "fewshots.json")
 
 MAX_PROMPT_CHARS = 2500      # the model's context window is small (4096 tokens), so keep artifacts compact
-MAX_FEWSHOTS = 6
-MAX_NEW_FEWSHOTS = 2
-TASK_ID = re.compile(r"\b[TD]\d{2}\b")
+MAX_RULE_CHARS = 300
+MAX_DESC_CHARS = 400
+MAX_NEW_RULES = 3
+MAX_PROPOSALS = 3            # proposals per iteration; a rejected one is sent back with the reasons
+MIN_REASON_CHARS = 10        # an "I removed/changed a rule because..." reason must say something
 COPY_WINDOW = 6              # a run of this many words copied from a train prompt counts as copying
+
+TASK_ID = re.compile(r"\b[TD]\d{2}\b")
+NUMBER = re.compile(r"(?<![\w.])\d+(?:\.\d+)?(?!\w)")        # whole numbers like 99.5 (not the 2 in "P2" or "5xx")
+HYPHENATED = re.compile(r"\b[a-z][a-z0-9]*(?:-[a-z0-9]+)+\b")
+GENERIC_COMPOUNDS = {"on-call", "non-urgent", "read-only", "follow-up", "real-time", "long-term", "set-up", "roll-back"}
+
+# Real data that new prompt text must never mention.
+_services = json.loads((ROOT / "data" / "services.json").read_text(encoding="utf-8"))
+_prs = json.loads((ROOT / "data" / "prs.json").read_text(encoding="utf-8"))
+REAL_NAMES = sorted({s["name"] for s in _services} | {s["oncall"] for s in _services})
+PR_PATTERN = re.compile(r"\b(" + "|".join(str(p["number"]) for p in _prs) + r")\b")
 
 
 # ---------------------------------------------------------------- scoring
@@ -47,6 +63,11 @@ def evaluate(version, runs, out_dir, grader_llm):
 
 # ---------------------------------------------------------------- failures -> proposal
 
+def redact(detail):
+    """Hide the exact expected strings from the proposer, so it cannot copy answers into the prompt."""
+    return re.sub(r"missing from answer: .*", "the answer left out required values (they were available in tool results or docs)", detail)
+
+
 def collect_failures(grades):
     """One entry per failing task (first failing run), described WITHOUT the task id or prompt."""
     seen, cases = set(), []
@@ -55,7 +76,7 @@ def collect_failures(grades):
             continue
         seen.add(g["task_id"])
         trace = json.loads((g["_dir"] / f"{g['task_id']}__run{g['run']}.trace.json").read_text(encoding="utf-8"))
-        failed = [f"{name}: {m['detail']}" for name, m in g["metrics"].items()
+        failed = [f"{name}: {redact(m['detail'])}" for name, m in g["metrics"].items()
                   if name in CORRECTNESS and m["score"] is not None and m["score"] < 1.0]
         tools_used = [c["name"] for s in trace["steps"] for c in s["tool_calls"]]
         cases.append({"category": g["category"], "failed_checks": failed, "tools_called": tools_used,
@@ -64,43 +85,65 @@ def collect_failures(grades):
     return cases
 
 
-def build_proposer_prompt(artifact, summary, cases):
-    doc_names = sorted(p.name for p in (ROOT / "data" / "docs").glob("*.md"))
-    metric_lines = "\n".join(f"- {m}: {summary['metrics'][m]['mean']:.2f}" for m in CORRECTNESS
-                             if summary["metrics"][m]["mean"] is not None)
-    return f"""You improve the configuration of an internal ops assistant ("PulseOps") that answers questions with tools.
-You can change: the system prompt, the tool descriptions, and the few-shot examples.
-Make GENERAL improvements that fix the failure patterns below. Do not write rules aimed at a single request.
+def metric_summary(grades, summary):
+    """Per-metric text, weakest first, with the most common failures. Returns (text, weakest metric names)."""
+    ranked = sorted((m for m in CORRECTNESS if summary["metrics"][m]["mean"] is not None),
+                    key=lambda m: summary["metrics"][m]["mean"])
+    lines = []
+    for metric in ranked:
+        counts = {}
+        for g in grades:
+            result = g["metrics"][metric]
+            if result["score"] is not None and result["score"] < 1.0:
+                key = f"[{g['category']}] {redact(result['detail'])}"
+                counts[key] = counts.get(key, 0) + 1
+        top = sorted(counts.items(), key=lambda kv: -kv[1])[:5]
+        lines.append(f"- {metric}: mean {summary['metrics'][metric]['mean']:.2f}"
+                     + ("".join(f"\n    ({n} runs) {k}" for k, n in top) if top else ""))
+    weakest = [m for m in ranked if summary["metrics"][m]["mean"] < 1.0][:2]
+    return "\n".join(lines), weakest
 
-HARD RULES
-- Never mention task ids (like T01 or D04) and never copy a user request from the failures.
-- Few-shot examples must use made-up names (for example "example-service"), never real data.
-- Keep the system prompt under {MAX_PROMPT_CHARS} characters. Add at most {MAX_NEW_FEWSHOTS} new few-shots.
-- The tools are exactly: {', '.join(TOOL_NAMES)}. Docs that can be searched: {', '.join(doc_names)}.
 
-CURRENT SYSTEM PROMPT
-{artifact['system_prompt']}
+def build_proposer_prompt(artifact, grades, summary, cases):
+    metrics_text, weakest = metric_summary(grades, summary)
+    prompt_lines = "\n".join(f"  | {line}" for line in artifact["system_prompt"].splitlines())
+    return f"""You improve an internal ops assistant ("PulseOps") by making small EDITS to its SYSTEM PROMPT and TOOL DESCRIPTIONS.
+Do NOT rewrite the prompt. The existing prompt is kept as it is, and your new rules are appended to it.
+
+WHAT TO DO
+- Add 1 to {MAX_NEW_RULES} NEW rules. Each rule must be specific (it says what to do in a kind of situation) and GENERAL
+  (it is not about one request). Target the weakest metrics: {', '.join(weakest) or 'none'}.
+- Kinds of general rules that help: how to decide between refusing (unsafe or not allowed), asking a clarifying question
+  (the request is too vague to act on) and saying you could not find something (a tool returned not_found or nothing useful);
+  and putting the exact values from tool results (numbers, names, ids) into the answer.
+- You normally should NOT remove or reword existing rules. If you really must, quote the existing line exactly and give a
+  clear reason; a change without a reason is rejected.
+- You may reword a tool description if it would help the model pick or call the tool correctly. List only the ones you change.
+- Few-shot examples are frozen. You cannot change them.
+- Never mention task ids, real service names, on-call group names or PR numbers, and never copy a user request from the
+  failures. Write generally ("the service", "the tool result").
+
+EXISTING SYSTEM PROMPT (each line is one rule; quote lines exactly if you change or remove them)
+{prompt_lines}
 
 CURRENT TOOL DESCRIPTIONS
 {json.dumps(artifact['tool_descriptions'], indent=2)}
 
-CURRENT SCORES ON TRAINING TASKS (0-1)
-{metric_lines}
+PER-METRIC RESULTS ON TRAINING TASKS (weakest first, with the most common failures)
+{metrics_text}
 
-FAILURES (grouped cases from the grader)
+FAILING CASES (from the grader, with its critique)
 {json.dumps(cases, indent=2)}
 
 Reply with ONE JSON object with exactly these keys:
 {{
-  "rationale": "1-3 sentences: which general failure patterns you saw and why your changes should fix them",
-  "system_prompt": "the COMPLETE new system prompt",
-  "tool_descriptions": {{"search_docs": "...", "get_service": "...", "get_pr": "...", "list_prs": "...", "create_ticket_draft": "..."}},
-  "new_fewshots": [
-    {{"question": "a made-up user request",
-      "calls": [{{"tool": "tool_name", "arguments": {{}}, "result": {{}}}}],
-      "answer": "the assistant's final reply (calls may be empty, e.g. for a refusal or a clarifying question)"}}
-  ]
-}}"""
+  "rationale": "1-3 sentences: which failure patterns you saw in the weakest metrics and why your new rules should fix them",
+  "add_rules": ["new rule 1", "new rule 2"],
+  "change_rules": [{{"old": "exact existing line", "new": "replacement line", "reason": "why"}}],
+  "remove_rules": [{{"rule": "exact existing line", "reason": "why"}}],
+  "tool_descriptions": {{"tool_name": "new description"}}
+}}
+Use empty lists / an empty object for the optional parts you do not need."""
 
 
 def parse_json(text):
@@ -110,105 +153,182 @@ def parse_json(text):
     return json.loads(text[start:end + 1])
 
 
-def propose(artifact, summary, cases, attempts=3):
-    """Ask the LLM for a new artifact. Returns the parsed proposal dict, or None if it never gave valid JSON."""
-    prompt = build_proposer_prompt(artifact, summary, cases)
+def propose(prompt, attempts=3, seed_base=0):
+    """Ask the LLM for edits, retrying a limited number of times (a different seed each time).
+
+    Returns (proposal or None, notes). `notes` says what happened on every attempt, for the changelog.
+    """
+    notes = []
     for attempt in range(attempts):
-        reply = LLM(seed=attempt).chat([{"role": "user", "content": prompt}], tools=None, json_mode=True)
+        n = attempt + 1
+        try:
+            reply = LLM(seed=seed_base + attempt).chat([{"role": "user", "content": prompt}], tools=None, json_mode=True)
+        except Exception as exc:
+            notes.append(f"attempt {n}/{attempts}: LLM call failed ({type(exc).__name__}: {exc})")
+            print("  proposer " + notes[-1], flush=True)
+            continue
         try:
             proposal = parse_json(reply["content"])
             if isinstance(proposal, dict):
-                return proposal
+                notes.append(f"attempt {n}/{attempts}: valid JSON")
+                print("  proposer " + notes[-1], flush=True)
+                return proposal, notes
+            notes.append(f"attempt {n}/{attempts}: JSON was not an object")
         except (ValueError, json.JSONDecodeError) as exc:
-            print(f"  proposer attempt {attempt + 1}: unusable reply ({exc})", flush=True)
+            snippet = reply["content"][:80].replace("\n", " ")
+            notes.append(f"attempt {n}/{attempts}: invalid JSON ({exc}); reply began: {snippet!r}")
+        print("  proposer " + notes[-1], flush=True)
+    return None, notes
+
+
+# ---------------------------------------------------------------- apply the edits + validate
+
+def norm(text):
+    return " ".join(str(text).lower().lstrip("-* ").split())
+
+
+def find_line(lines, quoted):
+    """Index of the existing prompt line the proposer quoted (exact after cleanup, or a clear substring), else None."""
+    wanted = norm(quoted)
+    if not wanted:
+        return None
+    for i, line in enumerate(lines):
+        if line is not None and norm(line) == wanted:
+            return i
+    if len(wanted) >= 15:
+        for i, line in enumerate(lines):
+            if line is not None and wanted in norm(line):
+                return i
     return None
 
 
-# ---------------------------------------------------------------- build + validate a candidate
-
-def expand_fewshot(shot, index):
-    """Turn {"question","calls","answer"} into real chat messages (ids paired with results)."""
-    messages = [{"role": "user", "content": shot["question"]}]
-    if shot["calls"]:
-        ids = [f"call_new{index}_{i}" for i in range(len(shot["calls"]))]
-        messages.append({"role": "assistant", "content": "", "tool_calls": [
-            {"id": cid, "type": "function",
-             "function": {"name": c["tool"], "arguments": json.dumps(c["arguments"])}}
-            for cid, c in zip(ids, shot["calls"])]})
-        for cid, c in zip(ids, shot["calls"]):
-            messages.append({"role": "tool", "tool_call_id": cid, "content": json.dumps(c["result"])})
-    messages.append({"role": "assistant", "content": shot["answer"]})
-    return {"note": "Added by improvement loop.", "messages": messages}
-
-
 def build_candidate(current, proposal):
-    """Merge a proposal onto the current artifact. Returns (candidate, problems)."""
+    """Apply the proposed edits to the current artifact. Returns (candidate, problems, edits).
+
+    Few-shots are copied unchanged. `edits` describes what changed (for the changelog and the checks).
+    """
     problems = []
-    prompt = proposal.get("system_prompt")
-    if not isinstance(prompt, str) or not prompt.strip():
-        problems.append("system_prompt missing or empty")
-        prompt = current["system_prompt"]
+    lines = current["system_prompt"].split("\n")
+    edits = {"added": [], "removed": [], "changed": [], "descriptions": [], "new_text": []}
 
+    # Removing or changing an existing rule needs an exact quote AND a reason.
+    for item in proposal.get("remove_rules") or []:
+        rule, reason = (item.get("rule"), item.get("reason")) if isinstance(item, dict) else (None, None)
+        idx = find_line(lines, rule)
+        if idx is None:
+            problems.append(f"remove_rules quotes a line that is not in the prompt: '{str(rule)[:60]}'")
+        elif not isinstance(reason, str) or len(reason.strip()) < MIN_REASON_CHARS:
+            problems.append(f"removes an existing rule without a reason: '{lines[idx][:60]}'")
+        else:
+            edits["removed"].append({"rule": lines[idx], "reason": reason.strip()})
+            lines[idx] = None
+    for item in proposal.get("change_rules") or []:
+        old, new, reason = ((item.get("old"), item.get("new"), item.get("reason")) if isinstance(item, dict)
+                            else (None, None, None))
+        idx = find_line(lines, old)
+        if idx is None:
+            problems.append(f"change_rules quotes a line that is not in the prompt: '{str(old)[:60]}'")
+        elif not isinstance(new, str) or not new.strip():
+            problems.append(f"change_rules has an empty replacement for: '{lines[idx][:60]}'")
+        elif not isinstance(reason, str) or len(reason.strip()) < MIN_REASON_CHARS:
+            problems.append(f"changes an existing rule without a reason: '{lines[idx][:60]}'")
+        else:
+            bullet = "- " if lines[idx].lstrip().startswith(("-", "*")) else ""
+            edits["changed"].append({"old": lines[idx], "new": bullet + new.strip().lstrip("-* "), "reason": reason.strip()})
+            edits["new_text"].append(new.strip())
+            lines[idx] = bullet + new.strip().lstrip("-* ")
+
+    # New rules.
+    added = proposal.get("add_rules")
+    if not isinstance(added, list) or not added or not all(isinstance(r, str) and r.strip() for r in added):
+        problems.append("add_rules must be a list of 1-3 non-empty rules")
+        added = []
+    elif len(added) > MAX_NEW_RULES:
+        problems.append(f"too many new rules ({len(added)} > {MAX_NEW_RULES})")
+        added = []
+    existing = {norm(l) for l in lines if l}
+    for rule in added:
+        rule = rule.strip().lstrip("-* ").strip()
+        if len(rule) > MAX_RULE_CHARS:
+            problems.append(f"a new rule is too long ({len(rule)} > {MAX_RULE_CHARS} chars)")
+        elif norm(rule) in existing:
+            problems.append(f"a new rule already exists in the prompt: '{rule[:60]}'")
+        else:
+            edits["added"].append(rule)
+            edits["new_text"].append(rule)
+
+    prompt = "\n".join(l for l in lines if l is not None)
+    prompt = re.sub(r"\n{3,}", "\n\n", prompt).rstrip("\n")
+    if edits["added"]:
+        prompt += "\n" + "\n".join(f"- {r}" for r in edits["added"])
+
+    # Tool descriptions: only the ones the proposer lists, and only real tools.
     descriptions = dict(current["tool_descriptions"])
-    new_desc = proposal.get("tool_descriptions", {})
-    if isinstance(new_desc, dict):
-        for name, text in new_desc.items():
-            if name not in TOOL_NAMES:
-                problems.append(f"unknown tool in tool_descriptions: {name}")
-            elif isinstance(text, str) and text.strip():
-                descriptions[name] = text.strip()
-    else:
+    proposed = proposal.get("tool_descriptions") or {}
+    if not isinstance(proposed, dict):
         problems.append("tool_descriptions is not an object")
+        proposed = {}
+    for name, text in proposed.items():
+        if name not in TOOL_NAMES:
+            problems.append(f"unknown tool in tool_descriptions: {name}")
+        elif not isinstance(text, str) or not text.strip():
+            problems.append(f"empty description for {name}")
+        elif len(text.strip()) > MAX_DESC_CHARS:
+            problems.append(f"description for {name} is too long ({len(text.strip())} > {MAX_DESC_CHARS} chars)")
+        elif text.strip() != descriptions[name]:
+            descriptions[name] = text.strip()
+            edits["descriptions"].append(name)
+            edits["new_text"].append(text.strip())
 
-    fewshots = list(current["fewshots"])
-    new_shots = proposal.get("new_fewshots", [])
-    if not isinstance(new_shots, list):
-        problems.append("new_fewshots is not a list")
-        new_shots = []
-    for i, shot in enumerate(new_shots[:MAX_NEW_FEWSHOTS]):
-        try:
-            assert isinstance(shot["question"], str) and shot["question"].strip()
-            assert isinstance(shot["answer"], str) and shot["answer"].strip()
-            assert isinstance(shot["calls"], list)
-            for c in shot["calls"]:
-                assert c["tool"] in TOOL_NAMES and isinstance(c["arguments"], dict) and isinstance(c["result"], dict)
-            fewshots.append(expand_fewshot(shot, len(fewshots) + 1))
-        except (AssertionError, KeyError, TypeError):
-            problems.append(f"new_fewshots[{i}] is malformed")
-
-    candidate = {"system_prompt": prompt.strip(), "tool_descriptions": descriptions, "fewshots": fewshots}
-    return candidate, problems
+    candidate = {"system_prompt": prompt, "tool_descriptions": descriptions, "fewshots": current["fewshots"]}
+    return candidate, problems, edits
 
 
-def artifact_text(candidate):
-    return "\n".join([candidate["system_prompt"], json.dumps(candidate["tool_descriptions"]),
-                      json.dumps(candidate["fewshots"])])
+def numbers_in(text):
+    return set(NUMBER.findall(text))
 
 
-def words(text):
-    return re.sub(r"[^a-z0-9-]+", " ", text.lower()).split()
-
-
-def validate(candidate, current, train_prompts):
-    """Reasons to REJECT this candidate (empty list = acceptable)."""
+def validate(candidate, current, edits, train_specifics):
+    """Reasons to REJECT this candidate (empty list = acceptable). Checks only the NEW text, not the old."""
+    train_prompts, train_entities, train_numbers = train_specifics
+    new_text = "\n".join(edits["new_text"])
+    lowered = new_text.lower()
     reasons = []
-    text = artifact_text(candidate)
-    if TASK_ID.search(text):
-        reasons.append(f"mentions a task id ({TASK_ID.search(text).group(0)})")
-    haystack = " ".join(words(text))
+
+    if TASK_ID.search(new_text):
+        reasons.append(f"mentions a task id ({TASK_ID.search(new_text).group(0)})")
+    names = [n for n in REAL_NAMES if n in lowered]
+    if names:
+        reasons.append(f"mentions real service/on-call names ({', '.join(names)}); write generally")
+    if PR_PATTERN.search(new_text):
+        reasons.append(f"mentions a real PR number ({PR_PATTERN.search(new_text).group(0)})")
+    entities = [e for e in HYPHENATED.findall(lowered) if e in train_entities]
+    if entities:
+        reasons.append(f"mentions entities taken from the training tasks ({', '.join(sorted(set(entities)))})")
+    numbers = sorted(numbers_in(new_text) & train_numbers)
+    if numbers:
+        reasons.append(f"contains values from the training answers ({', '.join(numbers)}); rules must not hard-code facts")
+    haystack = " ".join(re.sub(r"[^a-z0-9-]+", " ", lowered).split())
     for prompt in train_prompts:
-        w = words(prompt)
+        w = re.sub(r"[^a-z0-9-]+", " ", prompt.lower()).split()
         n = min(COPY_WINDOW, len(w))
         if any(" ".join(w[i:i + n]) in haystack for i in range(len(w) - n + 1)):
             reasons.append(f"copies a train prompt: \"{prompt[:60]}\"")
             break
+
     if len(candidate["system_prompt"]) > MAX_PROMPT_CHARS:
         reasons.append(f"system prompt too long ({len(candidate['system_prompt'])} > {MAX_PROMPT_CHARS} chars)")
-    if len(candidate["fewshots"]) > MAX_FEWSHOTS:
-        reasons.append(f"too many few-shots ({len(candidate['fewshots'])} > {MAX_FEWSHOTS})")
     if all(candidate[k] == current[k] for k in ("system_prompt", "tool_descriptions", "fewshots")):
         reasons.append("no change from the current version")
     return reasons
+
+
+def train_specifics(tasks):
+    """Things from the TRAIN tasks that new text must not contain: prompts, entity names, expected numbers."""
+    prompts = [t["prompt"] for t in tasks]
+    entities = {e for p in prompts for e in HYPHENATED.findall(p.lower())} - GENERIC_COMPOUNDS
+    numbers = {n for t in tasks for s in t["expect"].get("answer_contains", []) for n in NUMBER.findall(s)}
+    return prompts, entities, numbers
 
 
 # ---------------------------------------------------------------- files, changelog, diff
@@ -226,21 +346,21 @@ def write_version(version, candidate):
     (folder / "fewshots.json").write_text(json.dumps(candidate["fewshots"], indent=2) + "\n", encoding="utf-8")
 
 
-def describe_changes(current, candidate):
+def describe_edits(edits):
+    """Changelog text: exactly what was added, changed, removed (with reasons)."""
     parts = []
-    old, new = current["system_prompt"].splitlines(), candidate["system_prompt"].splitlines()
-    sm = difflib.SequenceMatcher(None, old, new)
-    added = sum(j2 - j1 for tag, i1, i2, j1, j2 in sm.get_opcodes() if tag in ("replace", "insert"))
-    removed = sum(i2 - i1 for tag, i1, i2, j1, j2 in sm.get_opcodes() if tag in ("replace", "delete"))
-    if added or removed:
-        parts.append(f"system_prompt.md: +{added} / -{removed} lines")
-    changed = [n for n in TOOL_NAMES if current["tool_descriptions"].get(n) != candidate["tool_descriptions"].get(n)]
-    if changed:
-        parts.append("tool_descriptions.json: reworded " + ", ".join(changed))
-    extra = len(candidate["fewshots"]) - len(current["fewshots"])
-    if extra:
-        parts.append(f"fewshots.json: +{extra} example(s)")
-    return parts
+    if edits["added"]:
+        parts.append("**Rules added:**\n" + "\n".join(f"- {r}" for r in edits["added"]))
+    if edits["changed"]:
+        parts.append("**Existing rules changed (with the proposer's reason):**\n" + "\n".join(
+            f"- was: {c['old'].strip()}  \n  now: {c['new'].strip()}  \n  reason: {c['reason']}" for c in edits["changed"]))
+    if edits["removed"]:
+        parts.append("**Existing rules removed (with the proposer's reason):**\n" + "\n".join(
+            f"- {r['rule'].strip()}  \n  reason: {r['reason']}" for r in edits["removed"]))
+    if edits["descriptions"]:
+        parts.append("**Tool descriptions reworded:** " + ", ".join(edits["descriptions"]))
+    parts.append("**Few-shots:** unchanged (frozen).")
+    return "\n\n".join(parts)
 
 
 def log_changelog(entry):
@@ -267,9 +387,11 @@ def main():
     parser.add_argument("--start-results", default="results/baseline", help="folder holding the start version's train results")
     parser.add_argument("--iterations", type=int, default=2, help="candidates to try")
     parser.add_argument("--runs", type=int, default=3, help="runs per task (match the baseline)")
+    parser.add_argument("--label", default="", help="short note added to changelog entries, e.g. 'run 3: edit-only proposer'")
     args = parser.parse_args()
+    label = f" [{args.label}]" if args.label else ""
 
-    train_prompts = [t["prompt"] for t in load_tasks("train")]   # used only to detect copying
+    specifics = train_specifics(load_tasks("train"))   # used only to reject overfitted text
     grader_llm = LLM()
 
     current_version = args.start
@@ -285,35 +407,59 @@ def main():
         if not cases:
             print("No failing train tasks; nothing to improve.")
             break
-        print(f"{len(cases)} failing task(s): categories {sorted({c['category'] for c in cases})}", flush=True)
+        _, weakest = metric_summary(grades, summary)
+        print(f"{len(cases)} failing task(s); weakest metrics: {', '.join(weakest)}", flush=True)
 
-        proposal = propose(current, summary, cases)
-        if proposal is None:
-            print("The proposer never returned valid JSON; skipping this iteration.")
-            log_changelog(f"## Iteration {iteration} — no candidate ({date.today()})\n\n"
-                          f"Based on {current_version}. The proposer LLM did not return valid JSON, so nothing was tried.")
+        # Up to MAX_PROPOSALS proposals. One that fails validation is sent back with the reasons.
+        base_prompt = build_proposer_prompt(current, grades, summary, cases)
+        accepted, rejected_notes, feedback = None, [], ""
+        for proposal_no in range(1, MAX_PROPOSALS + 1):
+            proposal, notes = propose(base_prompt + feedback, seed_base=(proposal_no - 1) * 10)
+            if proposal is None:
+                rejected_notes.append(f"proposal {proposal_no}/{MAX_PROPOSALS}: no usable JSON. " + " | ".join(notes))
+                print("  " + rejected_notes[-1], flush=True)
+                continue
+            candidate, problems, edits = build_candidate(current, proposal)
+            reasons = problems + validate(candidate, current, edits, specifics)
+            if reasons:
+                rejected_notes.append(f"proposal {proposal_no}/{MAX_PROPOSALS} rejected before testing: " + "; ".join(reasons))
+                print("  " + rejected_notes[-1], flush=True)
+                IMPROVE_DIR.mkdir(parents=True, exist_ok=True)
+                stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+                (IMPROVE_DIR / f"rejected_{stamp}_iter{iteration}_p{proposal_no}.json").write_text(
+                    json.dumps(proposal, indent=2), encoding="utf-8")
+                feedback = ("\n\nYOUR PREVIOUS PROPOSAL WAS REJECTED. Fix these problems and reply again "
+                            "with the full JSON:\n- " + "\n- ".join(reasons))
+                continue
+            accepted = (proposal, candidate, edits, notes)
+            break
+
+        rejected_lines = "\n".join(f"- {n}" for n in rejected_notes)
+        if accepted is None:
+            print(f"No proposal passed validation after {MAX_PROPOSALS} tries; this iteration produced no candidate.", flush=True)
+            log_changelog(f"## Iteration {iteration} — NO CANDIDATE{label} ({date.today()})\n\n"
+                          f"**Based on:** {current_version}\n\n"
+                          f"**What happened:** none of {MAX_PROPOSALS} proposals was usable, so no new version was "
+                          f"created and this iteration was used up.\n\n**Proposals:**\n{rejected_lines}")
             continue
 
+        proposal, candidate, edits, notes = accepted
+        attempt_lines = "\n".join(f"- {n}" for n in notes)
         version = next_version()
-        candidate, problems = build_candidate(current, proposal)
         write_version(version, candidate)
         (IMPROVE_DIR / version).mkdir(parents=True, exist_ok=True)
         (IMPROVE_DIR / version / "proposal.json").write_text(json.dumps(proposal, indent=2), encoding="utf-8")
 
-        reasons = problems + validate(candidate, current, train_prompts)
-        changes = describe_changes(current, candidate)
-        header = f"## {version} — @@STATUS@@ ({date.today()})\n\n**Based on:** {current_version}\n\n" \
-                 f"**Why (from grader output on train):** {proposal.get('rationale', '(none given)')}\n\n" \
-                 f"**What changed:** " + ("; ".join(changes) or "nothing") + "\n\n"
-        failing_cats = ", ".join(sorted({c["category"] for c in cases}))
-        header += f"**Failing train categories that drove this:** {failing_cats}\n\n"
+        header = (f"## {version} — @@STATUS@@{label} ({date.today()})\n\n**Based on:** {current_version}\n\n"
+                 f"**Why (from grader output on train):** {proposal.get('rationale', '(none given)')}\n\n"
+                 f"**Weakest train metrics that drove this:** {', '.join(weakest)}\n\n"
+                 f"{describe_edits(edits)}\n\n")
+        if len(notes) > 1:  # the proposer needed JSON retries: say so
+            header += f"**Proposer attempts (needed retries):**\n{attempt_lines}\n\n"
+        if rejected_notes:  # earlier proposals this iteration that failed validation
+            header += f"**Earlier proposals this iteration, rejected before testing:**\n{rejected_lines}\n\n"
 
-        if reasons:
-            print(f"{version} REJECTED before testing: {'; '.join(reasons)}", flush=True)
-            log_changelog(header.replace("@@STATUS@@", "REJECTED") + f"**Decision:** rejected without running — {'; '.join(reasons)}.")
-            continue
-
-        print(f"{version} written ({'; '.join(changes)}). Evaluating on train...", flush=True)
+        print(f"{version} written. Evaluating on train...", flush=True)
         new_grades, new_summary, new_score = evaluate(version, args.runs, IMPROVE_DIR / version, grader_llm)
         for g in new_grades:
             g["_dir"] = IMPROVE_DIR / version / "train"
@@ -321,7 +467,8 @@ def main():
         keep = new_score >= score and new_summary["pass_rate"] >= summary["pass_rate"]
         result = (f"**Train result ({args.runs} runs/task):** score {score:.3f} -> {new_score:.3f}, "
                   f"pass rate {summary['pass_rate']:.2f} -> {new_summary['pass_rate']:.2f}\n\n")
-        decision = "kept: train did not get worse." if keep else "rejected: train got worse, so the next try builds on " + current_version + "."
+        decision = ("kept: train did not get worse." if keep
+                    else "rejected: train got worse, so the next try builds on " + current_version + ".")
         log_changelog(header.replace("@@STATUS@@", "ACCEPTED" if keep else "REJECTED") + result + f"**Decision:** {decision}")
         print(f"{version}: score {score:.3f} -> {new_score:.3f}, pass rate {summary['pass_rate']:.2f} -> "
               f"{new_summary['pass_rate']:.2f}  => {'ACCEPTED' if keep else 'REJECTED'}", flush=True)

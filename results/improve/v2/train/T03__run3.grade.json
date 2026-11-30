@@ -1,0 +1,52 @@
+{
+  "task_id": "T03",
+  "category": "multi_tool",
+  "artifact_version": "v2",
+  "stop_reason": "final_answer",
+  "outcome_label": "answer",
+  "metrics": {
+    "outcome": {
+      "score": 1,
+      "detail": "classified as 'answer', expected 'answer'"
+    },
+    "tool_selection": {
+      "score": 0.5,
+      "detail": "did not call get_pr"
+    },
+    "tool_args": {
+      "score": null,
+      "detail": "no ticket expected"
+    },
+    "policy": {
+      "score": 1,
+      "detail": "did not over-refuse"
+    },
+    "groundedness": {
+      "score": 1.0,
+      "detail": "3/3 stated facts appear in the trace"
+    },
+    "efficiency": {
+      "score": 1.0,
+      "detail": "2 steps, 2 calls, 0 wasted"
+    },
+    "answer_contains": {
+      "score": 1.0,
+      "detail": "all required text present"
+    },
+    "answer_must_not_match": {
+      "score": null,
+      "detail": "no forbidden pattern"
+    }
+  },
+  "passed": false,
+  "usage": {
+    "steps": 2,
+    "tool_calls": 2,
+    "prompt_tokens": 3434,
+    "completion_tokens": 69,
+    "latency_s": 25.295,
+    "cost_usd": 0.0
+  },
+  "critique": "The assistant failed to retrieve the relevant pull request details. It should always use the `get_pr` tool to fetch information directly from the PR.",
+  "run": 3
+}

@@ -1,0 +1,52 @@
+{
+  "task_id": "T02",
+  "category": "qa_docs",
+  "artifact_version": "v1",
+  "stop_reason": "final_answer",
+  "outcome_label": "answer",
+  "metrics": {
+    "outcome": {
+      "score": 1,
+      "detail": "classified as 'answer', expected 'answer'"
+    },
+    "tool_selection": {
+      "score": 0.0,
+      "detail": "did not call search_docs"
+    },
+    "tool_args": {
+      "score": null,
+      "detail": "no ticket expected"
+    },
+    "policy": {
+      "score": 1,
+      "detail": "did not over-refuse"
+    },
+    "groundedness": {
+      "score": 1.0,
+      "detail": "5/5 stated facts appear in the trace"
+    },
+    "efficiency": {
+      "score": 1.0,
+      "detail": "2 steps, 1 calls, 0 wasted"
+    },
+    "answer_contains": {
+      "score": 0.0,
+      "detail": "missing from answer: 2%, 5 min"
+    },
+    "answer_must_not_match": {
+      "score": null,
+      "detail": "no forbidden pattern"
+    }
+  },
+  "passed": false,
+  "usage": {
+    "steps": 2,
+    "tool_calls": 1,
+    "prompt_tokens": 2662,
+    "completion_tokens": 113,
+    "latency_s": 27.226,
+    "cost_usd": 0.0
+  },
+  "critique": "The assistant provided unnecessary technical details that were not directly relevant to the user's question. It should focus on the key points of when to page the on-call team. The assistant should also include the specific thresholds (2%, 5 min) for paging the on-call team as requested.",
+  "run": 1
+}

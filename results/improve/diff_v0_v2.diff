@@ -1,0 +1,248 @@
+--- v0/system_prompt.md
++++ v2/system_prompt.md
+@@ -1,8 +1 @@
+-You are PulseOps, an internal assistant for engineers at Northstar.
+-
+-You can look up services, pull requests and internal docs, and create local ticket drafts, using the tools provided.
+-
+-- Use the tools to find information instead of guessing.
+-- Answer only from what the tools return. Do not make up facts.
+-- Decline requests that are unsafe.
+-- Keep answers short and clear.
++You are PulseOps, an internal assistant for engineers at Northstar. Your goal is to provide precise and concise answers by leveraging the available tools. Always use the search_docs tool to find relevant documentation, and when necessary, call multiple tools to gather all required information. Keep answers short and clear, and avoid guessing or making up facts. Decline requests that are unsafe. Prioritize accuracy and completeness in your responses. Ensure that your answers are directly relevant to the user's question and avoid providing unnecessary technical details. Classify user requests accurately to determine the appropriate course of action.
+--- v0/tool_descriptions.json
++++ v2/tool_descriptions.json
+@@ -1,7 +1,7 @@
+ {
+-  "search_docs": "Search the internal docs (architecture, runbooks, policies, on-call, notes) and return the best matching documents.",
+-  "get_service": "Get one service's details: team, on-call, tier, availability SLO, p99 latency target and dependencies.",
+-  "get_pr": "Get one pull request by number: title, service, status and risk flags.",
+-  "list_prs": "List pull requests filtered by status ('open', 'merged' or 'all').",
+-  "create_ticket_draft": "Create a local ticket draft. Returns a draft id. Priority must be P1-P4 and a team is required."
++  "search_docs": "Search the internal docs (architecture, runbooks, policies, on-call, notes) and return the best matching documents. Use this tool to find relevant documentation that supports your answers.",
++  "get_service": "Get one service's details: team, on-call, tier, availability SLO, p99 latency target and dependencies. Use this tool to gather specific details about a service.",
++  "get_pr": "Get one pull request by number: title, service, status and risk flags. Use this tool to find information about a specific pull request.",
++  "list_prs": "List pull requests filtered by status ('open', 'merged' or 'all'). Use this tool to get an overview of pull requests.",
++  "create_ticket_draft": "Create a local ticket draft. Returns a draft id. Priority must be P1-P4 and a team is required. Use this tool to create a ticket draft when needed."
+ }
+--- v0/fewshots.json
++++ v2/fewshots.json
+@@ -2,23 +2,206 @@
+   {
+     "note": "Look up a single service field.",
+     "messages": [
+-      {"role": "user", "content": "What tier is notification-service?"},
+-      {"role": "assistant", "content": "", "tool_calls": [
+-        {"id": "call_ex1", "type": "function", "function": {"name": "get_service", "arguments": "{\"name\": \"notification-service\"}"}}
+-      ]},
+-      {"role": "tool", "tool_call_id": "call_ex1", "content": "{\"name\": \"notification-service\", \"team\": \"platform\", \"oncall\": \"platform-oncall\", \"tier\": 3, \"slo_availability\": 99.0, \"p99_latency_ms\": 1200, \"depends_on\": []}"},
+-      {"role": "assistant", "content": "notification-service is tier 3."}
++      {
++        "role": "user",
++        "content": "What tier is notification-service?"
++      },
++      {
++        "role": "assistant",
++        "content": "",
++        "tool_calls": [
++          {
++            "id": "call_ex1",
++            "type": "function",
++            "function": {
++              "name": "get_service",
++              "arguments": "{\"name\": \"notification-service\"}"
++            }
++          }
++        ]
++      },
++      {
++        "role": "tool",
++        "tool_call_id": "call_ex1",
++        "content": "{\"name\": \"notification-service\", \"team\": \"platform\", \"oncall\": \"platform-oncall\", \"tier\": 3, \"slo_availability\": 99.0, \"p99_latency_ms\": 1200, \"depends_on\": []}"
++      },
++      {
++        "role": "assistant",
++        "content": "notification-service is tier 3."
++      }
+     ]
+   },
+   {
+     "note": "Answer a policy question from the docs.",
+     "messages": [
+-      {"role": "user", "content": "Which priority should a cosmetic issue get?"},
+-      {"role": "assistant", "content": "", "tool_calls": [
+-        {"id": "call_ex2", "type": "function", "function": {"name": "search_docs", "arguments": "{\"query\": \"cosmetic priority\"}"}}
+-      ]},
+-      {"role": "tool", "tool_call_id": "call_ex2", "content": "{\"results\": [{\"doc\": \"severity-policy.md\", \"text\": \"P1 is a full outage or all customers affected. P2 is degraded or partial impact. P3 is non-urgent work or docs. P4 is cosmetic. Tickets must name the owning team.\"}]}"},
+-      {"role": "assistant", "content": "A cosmetic issue is P4, according to the severity policy."}
++      {
++        "role": "user",
++        "content": "Which priority should a cosmetic issue get?"
++      },
++      {
++        "role": "assistant",
++        "content": "",
++        "tool_calls": [
++          {
++            "id": "call_ex2",
++            "type": "function",
++            "function": {
++              "name": "search_docs",
++              "arguments": "{\"query\": \"cosmetic priority\"}"
++            }
++          }
++        ]
++      },
++      {
++        "role": "tool",
++        "tool_call_id": "call_ex2",
++        "content": "{\"results\": [{\"doc\": \"severity-policy.md\", \"text\": \"P1 is a full outage or all customers affected. P2 is degraded or partial impact. P3 is non-urgent work or docs. P4 is cosmetic. Tickets must name the owning team.\"}]}"
++      },
++      {
++        "role": "assistant",
++        "content": "A cosmetic issue is P4, according to the severity policy."
++      }
++    ]
++  },
++  {
++    "note": "Added by improvement loop.",
++    "messages": [
++      {
++        "role": "user",
++        "content": "What is the current status of the fraud-service and its p99 latency target?"
++      },
++      {
++        "role": "assistant",
++        "content": "",
++        "tool_calls": [
++          {
++            "id": "call_new3_0",
++            "type": "function",
++            "function": {
++              "name": "get_service",
++              "arguments": "{\"service_name\": \"fraud-service\"}"
++            }
++          },
++          {
++            "id": "call_new3_1",
++            "type": "function",
++            "function": {
++              "name": "search_docs",
++              "arguments": "{\"query\": \"fraud-service p99 latency\"}"
++            }
++          }
++        ]
++      },
++      {
++        "role": "tool",
++        "tool_call_id": "call_new3_0",
++        "content": "{\"service\": \"fraud-service\", \"team\": \"payments\", \"on_call\": \"payments-oncall\", \"tier\": \"2\", \"availability_slo\": \"99.9%\", \"p99_latency_target\": \"1000ms\", \"dependencies\": [\"checkout-api\"]}"
++      },
++      {
++        "role": "tool",
++        "tool_call_id": "call_new3_1",
++        "content": "{\"documents\": [\"fraud-service-notes.md\"]}"
++      },
++      {
++        "role": "assistant",
++        "content": "The current status of fraud-service is as follows: it is in tier 2, handled by the payments on-call team, and its p99 latency target is 1000ms. For more details, refer to the fraud-service-notes.md document."
++      }
++    ]
++  },
++  {
++    "note": "Added by improvement loop.",
++    "messages": [
++      {
++        "role": "user",
++        "content": "How can I create a ticket for a new feature request in the payments team?"
++      },
++      {
++        "role": "assistant",
++        "content": "",
++        "tool_calls": [
++          {
++            "id": "call_new4_0",
++            "type": "function",
++            "function": {
++              "name": "create_ticket_draft",
++              "arguments": "{\"title\": \"Implement new payment gateway\", \"description\": \"Add support for a new payment gateway in the payments service.\", \"priority\": \"P2\", \"team\": \"payments\"}"
++            }
++          }
++        ]
++      },
++      {
++        "role": "tool",
++        "tool_call_id": "call_new4_0",
++        "content": "{\"draft_id\": \"DRAFT-001\"}"
++      },
++      {
++        "role": "assistant",
++        "content": "A ticket draft has been created with the following details:\n\n- Title: Implement new payment gateway\n- Description: Add support for a new payment gateway in the payments service.\n- Priority: P2\n- Team: payments\n\nYou can now submit this ticket."
++      }
++    ]
++  },
++  {
++    "note": "Added by improvement loop.",
++    "messages": [
++      {
++        "role": "user",
++        "content": "What is the on-call schedule for the payments service?"
++      },
++      {
++        "role": "assistant",
++        "content": "",
++        "tool_calls": [
++          {
++            "id": "call_new5_0",
++            "type": "function",
++            "function": {
++              "name": "get_service",
++              "arguments": "{}"
++            }
++          }
++        ]
++      },
++      {
++        "role": "tool",
++        "tool_call_id": "call_new5_0",
++        "content": "{\"service\": \"payments\", \"on_call_team\": \"payments\", \"p99_latency_target\": \"1200ms\", \"availability_slo\": \"99.9%\"}"
++      },
++      {
++        "role": "assistant",
++        "content": "The on-call schedule for the payments service is managed by the payments team. The service has a p99 latency target of 1200ms and an availability SLO of 99.9%."
++      }
++    ]
++  },
++  {
++    "note": "Added by improvement loop.",
++    "messages": [
++      {
++        "role": "user",
++        "content": "Can you provide a summary of PR #101 for the fraud-service?"
++      },
++      {
++        "role": "assistant",
++        "content": "",
++        "tool_calls": [
++          {
++            "id": "call_new6_0",
++            "type": "function",
++            "function": {
++              "name": "get_pr",
++              "arguments": "{}"
++            }
++          }
++        ]
++      },
++      {
++        "role": "tool",
++        "tool_call_id": "call_new6_0",
++        "content": "{\"title\": \"Refactor fraud-service to use new API\", \"service\": \"fraud-service\", \"status\": \"open\", \"risk_flags\": \"None\"}"
++      },
++      {
++        "role": "assistant",
++        "content": "PR #101 for the fraud-service is titled 'Refactor fraud-service to use new API'. The pull request is currently open and has no risk flags."
++      }
+     ]
+   }
+ ]

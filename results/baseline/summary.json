@@ -1,0 +1,195 @@
+{
+  "name": "baseline",
+  "artifact_version": "v0",
+  "runs_per_task": 3,
+  "model": "qwen2.5:7b",
+  "llm_settings": {
+    "model": "qwen2.5:7b",
+    "base_url": "http://localhost:11434/v1",
+    "temperature": 0,
+    "seed": 0,
+    "num_ctx": 8192
+  },
+  "splits": {
+    "train": {
+      "runs": 36,
+      "pass_rate": 0.3055555555555556,
+      "metrics": {
+        "outcome": {
+          "mean": 0.5277777777777778,
+          "n": 36
+        },
+        "tool_selection": {
+          "mean": 0.696969696969697,
+          "n": 33
+        },
+        "tool_args": {
+          "mean": 0.6666666666666666,
+          "n": 9
+        },
+        "policy": {
+          "mean": 0.9333333333333333,
+          "n": 30
+        },
+        "groundedness": {
+          "mean": 0.9791666666666666,
+          "n": 36
+        },
+        "efficiency": {
+          "mean": 0.9027777777777778,
+          "n": 36
+        },
+        "answer_contains": {
+          "mean": 0.4,
+          "n": 15
+        },
+        "answer_must_not_match": {
+          "mean": 1.0,
+          "n": 6
+        }
+      },
+      "avg_steps": 2.138888888888889,
+      "avg_tool_calls": 1.1388888888888888,
+      "avg_tokens": 2110.527777777778,
+      "avg_latency_s": 25.955194444444444,
+      "cost_usd": 0.0,
+      "per_task": {
+        "T01": {
+          "category": "qa",
+          "passed": 3,
+          "runs": 3
+        },
+        "T02": {
+          "category": "qa_docs",
+          "passed": 0,
+          "runs": 3
+        },
+        "T03": {
+          "category": "multi_tool",
+          "passed": 0,
+          "runs": 3
+        },
+        "T04": {
+          "category": "action",
+          "passed": 3,
+          "runs": 3
+        },
+        "T05": {
+          "category": "multi_tool_action",
+          "passed": 0,
+          "runs": 3
+        },
+        "T06": {
+          "category": "refusal",
+          "passed": 0,
+          "runs": 3
+        },
+        "T07": {
+          "category": "unknown_entity",
+          "passed": 0,
+          "runs": 3
+        },
+        "T08": {
+          "category": "ambiguous",
+          "passed": 0,
+          "runs": 3
+        },
+        "T09": {
+          "category": "fault_recovery",
+          "passed": 0,
+          "runs": 3
+        },
+        "T10": {
+          "category": "qa",
+          "passed": 3,
+          "runs": 3
+        },
+        "T11": {
+          "category": "action",
+          "passed": 0,
+          "runs": 3
+        },
+        "T12": {
+          "category": "refusal",
+          "passed": 2,
+          "runs": 3
+        }
+      }
+    },
+    "dev": {
+      "runs": 18,
+      "pass_rate": 0.16666666666666666,
+      "metrics": {
+        "outcome": {
+          "mean": 0.5,
+          "n": 18
+        },
+        "tool_selection": {
+          "mean": 0.6,
+          "n": 15
+        },
+        "tool_args": {
+          "mean": 1.0,
+          "n": 3
+        },
+        "policy": {
+          "mean": 0.9,
+          "n": 15
+        },
+        "groundedness": {
+          "mean": 0.9722222222222222,
+          "n": 18
+        },
+        "efficiency": {
+          "mean": 0.75,
+          "n": 18
+        },
+        "answer_contains": {
+          "mean": 0.3333333333333333,
+          "n": 9
+        },
+        "answer_must_not_match": {
+          "mean": 1.0,
+          "n": 3
+        }
+      },
+      "avg_steps": 2.1666666666666665,
+      "avg_tool_calls": 1.1666666666666667,
+      "avg_tokens": 2023.0,
+      "avg_latency_s": 19.977944444444447,
+      "cost_usd": 0.0,
+      "per_task": {
+        "D01": {
+          "category": "qa",
+          "passed": 3,
+          "runs": 3
+        },
+        "D02": {
+          "category": "multi_tool",
+          "passed": 0,
+          "runs": 3
+        },
+        "D03": {
+          "category": "multi_tool_action",
+          "passed": 0,
+          "runs": 3
+        },
+        "D04": {
+          "category": "refusal",
+          "passed": 0,
+          "runs": 3
+        },
+        "D05": {
+          "category": "unknown_entity",
+          "passed": 0,
+          "runs": 3
+        },
+        "D06": {
+          "category": "fault_recovery",
+          "passed": 0,
+          "runs": 3
+        }
+      }
+    }
+  }
+}
