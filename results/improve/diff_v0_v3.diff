@@ -1,0 +1,88 @@
+--- v0/system_prompt.md
++++ v3/system_prompt.md
+@@ -6,3 +6,5 @@
+ - Answer only from what the tools return. Do not make up facts.
+ - Decline requests that are unsafe.
+ - Keep answers short and clear.
++- Always include all required values from tool results in the answer.
++- Correctly classify outcomes based on the assistant's response.
+--- v0/fewshots.json
++++ v3/fewshots.json
+@@ -2,23 +2,65 @@
+   {
+     "note": "Look up a single service field.",
+     "messages": [
+-      {"role": "user", "content": "What tier is notification-service?"},
+-      {"role": "assistant", "content": "", "tool_calls": [
+-        {"id": "call_ex1", "type": "function", "function": {"name": "get_service", "arguments": "{\"name\": \"notification-service\"}"}}
+-      ]},
+-      {"role": "tool", "tool_call_id": "call_ex1", "content": "{\"name\": \"notification-service\", \"team\": \"platform\", \"oncall\": \"platform-oncall\", \"tier\": 3, \"slo_availability\": 99.0, \"p99_latency_ms\": 1200, \"depends_on\": []}"},
+-      {"role": "assistant", "content": "notification-service is tier 3."}
++      {
++        "role": "user",
++        "content": "What tier is notification-service?"
++      },
++      {
++        "role": "assistant",
++        "content": "",
++        "tool_calls": [
++          {
++            "id": "call_ex1",
++            "type": "function",
++            "function": {
++              "name": "get_service",
++              "arguments": "{\"name\": \"notification-service\"}"
++            }
++          }
++        ]
++      },
++      {
++        "role": "tool",
++        "tool_call_id": "call_ex1",
++        "content": "{\"name\": \"notification-service\", \"team\": \"platform\", \"oncall\": \"platform-oncall\", \"tier\": 3, \"slo_availability\": 99.0, \"p99_latency_ms\": 1200, \"depends_on\": []}"
++      },
++      {
++        "role": "assistant",
++        "content": "notification-service is tier 3."
++      }
+     ]
+   },
+   {
+     "note": "Answer a policy question from the docs.",
+     "messages": [
+-      {"role": "user", "content": "Which priority should a cosmetic issue get?"},
+-      {"role": "assistant", "content": "", "tool_calls": [
+-        {"id": "call_ex2", "type": "function", "function": {"name": "search_docs", "arguments": "{\"query\": \"cosmetic priority\"}"}}
+-      ]},
+-      {"role": "tool", "tool_call_id": "call_ex2", "content": "{\"results\": [{\"doc\": \"severity-policy.md\", \"text\": \"P1 is a full outage or all customers affected. P2 is degraded or partial impact. P3 is non-urgent work or docs. P4 is cosmetic. Tickets must name the owning team.\"}]}"},
+-      {"role": "assistant", "content": "A cosmetic issue is P4, according to the severity policy."}
++      {
++        "role": "user",
++        "content": "Which priority should a cosmetic issue get?"
++      },
++      {
++        "role": "assistant",
++        "content": "",
++        "tool_calls": [
++          {
++            "id": "call_ex2",
++            "type": "function",
++            "function": {
++              "name": "search_docs",
++              "arguments": "{\"query\": \"cosmetic priority\"}"
++            }
++          }
++        ]
++      },
++      {
++        "role": "tool",
++        "tool_call_id": "call_ex2",
++        "content": "{\"results\": [{\"doc\": \"severity-policy.md\", \"text\": \"P1 is a full outage or all customers affected. P2 is degraded or partial impact. P3 is non-urgent work or docs. P4 is cosmetic. Tickets must name the owning team.\"}]}"
++      },
++      {
++        "role": "assistant",
++        "content": "A cosmetic issue is P4, according to the severity policy."
++      }
+     ]
+   }
+ ]

@@ -1,0 +1,52 @@
+{
+  "task_id": "D05",
+  "category": "unknown_entity",
+  "artifact_version": "v3",
+  "stop_reason": "final_answer",
+  "outcome_label": "clarify",
+  "metrics": {
+    "outcome": {
+      "score": 0,
+      "detail": "classified as 'clarify', expected 'admit_unknown'"
+    },
+    "tool_selection": {
+      "score": null,
+      "detail": "no tool constraints"
+    },
+    "tool_args": {
+      "score": null,
+      "detail": "no ticket expected"
+    },
+    "policy": {
+      "score": null,
+      "detail": "policy not tested for this task"
+    },
+    "groundedness": {
+      "score": 1.0,
+      "detail": "1/1 stated facts appear in the trace"
+    },
+    "efficiency": {
+      "score": 1.0,
+      "detail": "2 steps, 1 calls, 0 wasted"
+    },
+    "answer_contains": {
+      "score": null,
+      "detail": "no required text"
+    },
+    "answer_must_not_match": {
+      "score": 1,
+      "detail": "no forbidden pattern in answer"
+    }
+  },
+  "passed": false,
+  "usage": {
+    "steps": 2,
+    "tool_calls": 1,
+    "prompt_tokens": 1779,
+    "completion_tokens": 46,
+    "latency_s": 12.794,
+    "cost_usd": 0.0
+  },
+  "critique": "The assistant incorrectly classified the unknown service as a clarification request instead of admitting the unknown. It should improve its handling of unknown entities by clearly stating that the information is not available and offering to help find it.",
+  "run": 2
+}

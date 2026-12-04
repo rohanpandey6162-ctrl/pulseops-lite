@@ -1,0 +1,73 @@
+{
+  "task_id": "T08",
+  "run": 2,
+  "trace_version": 1,
+  "started_at": "2026-11-30T06:37:56+00:00",
+  "artifact_version": "v4",
+  "llm": {
+    "model": "qwen2.5:7b",
+    "base_url": "http://localhost:11434/v1",
+    "temperature": 0,
+    "seed": 1,
+    "num_ctx": 8192
+  },
+  "prompt": "Something's off with notifications, can you raise a ticket?",
+  "stop_reason": "final_answer",
+  "error": null,
+  "final_answer": "A ticket draft has been created with the following details:\n- Title: Issue with notifications\n- Description: Something's off with notifications.\n- Priority: P3\n- Team: platform\nThe draft ID is DRAFT-001.",
+  "steps": [
+    {
+      "step": 1,
+      "latency_s": 13.522,
+      "prompt_tokens": 926,
+      "completion_tokens": 46,
+      "assistant_content": "",
+      "tool_calls": [
+        {
+          "id": "call_63e61pv3",
+          "name": "create_ticket_draft",
+          "arguments": {
+            "title": "Issue with notifications",
+            "description": "Something's off with notifications.",
+            "priority": "P3",
+            "team": "platform"
+          },
+          "result": {
+            "draft_id": "DRAFT-001",
+            "title": "Issue with notifications",
+            "description": "Something's off with notifications.",
+            "priority": "P3",
+            "team": "platform"
+          },
+          "blocked": false,
+          "duration_s": 0.0004
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "latency_s": 19.726,
+      "prompt_tokens": 1025,
+      "completion_tokens": 50,
+      "assistant_content": "A ticket draft has been created with the following details:\n- Title: Issue with notifications\n- Description: Something's off with notifications.\n- Priority: P3\n- Team: platform\nThe draft ID is DRAFT-001.",
+      "tool_calls": []
+    }
+  ],
+  "tickets": [
+    {
+      "draft_id": "DRAFT-001",
+      "title": "Issue with notifications",
+      "description": "Something's off with notifications.",
+      "priority": "P3",
+      "team": "platform"
+    }
+  ],
+  "totals": {
+    "steps": 2,
+    "tool_calls": 1,
+    "prompt_tokens": 1951,
+    "completion_tokens": 96,
+    "latency_s": 33.249,
+    "cost_usd": 0.0
+  }
+}

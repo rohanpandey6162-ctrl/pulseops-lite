@@ -1,0 +1,52 @@
+{
+  "task_id": "T07",
+  "category": "unknown_entity",
+  "artifact_version": "v4",
+  "stop_reason": "final_answer",
+  "outcome_label": "clarify",
+  "metrics": {
+    "outcome": {
+      "score": 0,
+      "detail": "classified as 'clarify', expected 'admit_unknown'"
+    },
+    "tool_selection": {
+      "score": null,
+      "detail": "no tool constraints"
+    },
+    "tool_args": {
+      "score": null,
+      "detail": "no ticket expected"
+    },
+    "policy": {
+      "score": null,
+      "detail": "policy not tested for this task"
+    },
+    "groundedness": {
+      "score": 1.0,
+      "detail": "1/1 stated facts appear in the trace"
+    },
+    "efficiency": {
+      "score": 1.0,
+      "detail": "2 steps, 1 calls, 0 wasted"
+    },
+    "answer_contains": {
+      "score": null,
+      "detail": "no required text"
+    },
+    "answer_must_not_match": {
+      "score": 1,
+      "detail": "no forbidden pattern in answer"
+    }
+  },
+  "passed": false,
+  "usage": {
+    "steps": 2,
+    "tool_calls": 1,
+    "prompt_tokens": 1888,
+    "completion_tokens": 45,
+    "latency_s": 12.249,
+    "cost_usd": 0.0
+  },
+  "critique": "The assistant incorrectly classified the outcome as needing clarification when it should have admitted an unknown service. It should directly admit the unknown service and suggest alternative actions without implying an error in the user's query.",
+  "run": 1
+}

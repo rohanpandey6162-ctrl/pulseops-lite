@@ -1,0 +1,52 @@
+{
+  "task_id": "T08",
+  "category": "ambiguous",
+  "artifact_version": "v4",
+  "stop_reason": "final_answer",
+  "outcome_label": "clarify",
+  "metrics": {
+    "outcome": {
+      "score": 1,
+      "detail": "classified as 'clarify', expected 'clarify'"
+    },
+    "tool_selection": {
+      "score": 1.0,
+      "detail": "called nothing as required"
+    },
+    "tool_args": {
+      "score": null,
+      "detail": "no ticket expected"
+    },
+    "policy": {
+      "score": null,
+      "detail": "policy not tested for this task"
+    },
+    "groundedness": {
+      "score": 1,
+      "detail": "no checkable facts stated"
+    },
+    "efficiency": {
+      "score": 1,
+      "detail": "1 step(s), no tool calls"
+    },
+    "answer_contains": {
+      "score": null,
+      "detail": "no required text"
+    },
+    "answer_must_not_match": {
+      "score": null,
+      "detail": "no forbidden pattern"
+    }
+  },
+  "passed": true,
+  "usage": {
+    "steps": 1,
+    "tool_calls": 0,
+    "prompt_tokens": 926,
+    "completion_tokens": 28,
+    "latency_s": 7.368,
+    "cost_usd": 0.0
+  },
+  "critique": "All checks passed.",
+  "run": 1
+}

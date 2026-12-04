@@ -75,7 +75,7 @@ python src/run.py --version v3 --split train dev --runs 3 --name final
 python src/report.py --baseline results/baseline --final results/final --out metrics_report.md
 ```
 
-Note: the `metrics_report.md` committed in this repo was written before the final run finished, so it shows the baseline on train and dev plus train-only results for v1 to v3. Step 4 replaces it with the full baseline-vs-final comparison.
+The `results/final/` folder and `metrics_report.md` in this repo come from steps 3 and 4 above (v3 on train and dev, 3 runs per task; the train runs were reused from the improvement run, which used the same artifact and settings).
 
 Timing on a CPU-only laptop: step 1 about 30 minutes, step 2 about an hour, step 3 about 30 minutes.
 Any `run.py` command can be interrupted and re-run: runs that already have results for the same artifact version are skipped (add `--force` to redo them).

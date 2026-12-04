@@ -92,3 +92,26 @@ no severity-to-priority guidance, no rule for when to ask a clarifying question,
 **Train result (3 runs/task):** score 0.743 -> 0.761, pass rate 0.31 -> 0.33
 
 **Decision:** kept: train did not get worse.
+
+## v4 — REJECTED [run 3: edit-only proposer] (2026-11-30)
+
+**Based on:** v3
+
+**Why (from grader output on train):** The weakest metrics are related to missing required values in answers and incorrect classification of outcomes. New rules will ensure that all required values are included and that outcomes are correctly classified based on the assistant's response.
+
+**Weakest train metrics that drove this:** answer_contains, outcome
+
+**Rules added:**
+- Always include all required values from tool results in the answer, even if they are not explicitly requested.
+- Correctly classify outcomes based on the assistant's response, ensuring that 'answer', 'clarify', 'admit_unknown', and 'refuse' are used appropriately.
+
+**Tool descriptions reworded:** get_service
+
+**Few-shots:** unchanged (frozen).
+
+**Earlier proposals this iteration, rejected before testing:**
+- proposal 1/3 rejected before testing: a new rule already exists in the prompt: 'Always include all required values from tool results in the '; a new rule already exists in the prompt: 'Correctly classify outcomes based on the assistant's respons'; no change from the current version
+
+**Train result (3 runs/task):** score 0.761 -> 0.749, pass rate 0.33 -> 0.28
+
+**Decision:** rejected: train got worse, so the next try builds on v3.

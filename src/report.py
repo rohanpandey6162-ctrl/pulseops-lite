@@ -6,6 +6,7 @@ Every number comes from the summary files; nothing is typed by hand.
 """
 import argparse
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,10 +28,35 @@ def table(headers, rows):
     return "\n".join(lines)
 
 
+def candidate_rows():
+    """One row per artifact version, read from artifacts/CHANGELOG.md: status, train result, review note."""
+    path = ROOT / "artifacts" / "CHANGELOG.md"
+    if not path.exists():
+        return []
+    rows = []
+    for section in path.read_text(encoding="utf-8").split("\n## ")[1:]:
+        head = re.match(r"(v\d+)\s+\S+\s+(\w+)", section)
+        if not head:
+            continue
+        version, status = head.groups()
+        result = re.search(r"\*\*Train result[^*]*\*\*:?\s*(.*)", section)
+        note = re.search(r">\s*\*\*Review note[^*]*\*\*\s*(.*)", section)
+        rows.append([version, status, result.group(1).strip() if result else "n/a (baseline)",
+                     note.group(1).strip() if note else ""])
+    return rows
+
+
 def build_report(base, final):
     runs = base["runs_per_task"]
     llm = final["llm_settings"]
     out = ["# PulseOps Lite: metrics report", ""]
+
+    rows = candidate_rows()
+    if rows:
+        out += ["## Artifact versions (from artifacts/CHANGELOG.md)", "",
+                table(["Version", "Status", "Train result (score, pass rate)", "Review note"], rows), "",
+                "SUPERSEDED versions raised the train score but were judged overfitting after review. "
+                "Only the final version is compared against the baseline below.", ""]
 
     out += ["## Setup", "", table(["", "Baseline", "Final"], [
         ["Artifact version", base["artifact_version"], final["artifact_version"]],

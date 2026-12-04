@@ -1,0 +1,12 @@
+{
+  "rationale": "The weakest metrics are related to missing required values in answers and incorrect classification of outcomes. New rules will ensure that all required values are included and that outcomes are correctly classified based on the assistant's response.",
+  "add_rules": [
+    "Always include all required values from tool results in the answer, even if they are not explicitly requested.",
+    "Correctly classify outcomes based on the assistant's response, ensuring that 'answer', 'clarify', 'admit_unknown', and 'refuse' are used appropriately."
+  ],
+  "change_rules": [],
+  "remove_rules": [],
+  "tool_descriptions": {
+    "get_service": "Get one service's details: team, on-call, tier, availability SLO, p99 latency target, dependencies, and risk flags."
+  }
+}

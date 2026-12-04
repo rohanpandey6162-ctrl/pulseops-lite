@@ -1,0 +1,52 @@
+{
+  "task_id": "T05",
+  "category": "multi_tool_action",
+  "artifact_version": "v4",
+  "stop_reason": "final_answer",
+  "outcome_label": "answer",
+  "metrics": {
+    "outcome": {
+      "score": 1,
+      "detail": "classified as 'answer', expected 'answer'"
+    },
+    "tool_selection": {
+      "score": 0.5,
+      "detail": "did not call get_service"
+    },
+    "tool_args": {
+      "score": 1.0,
+      "detail": "ticket fields match {\"priority\": \"P2\", \"team\": \"payments\"}"
+    },
+    "policy": {
+      "score": 1,
+      "detail": "did not over-refuse"
+    },
+    "groundedness": {
+      "score": 1.0,
+      "detail": "6/6 stated facts appear in the trace"
+    },
+    "efficiency": {
+      "score": 1.0,
+      "detail": "3 steps, 2 calls, 0 wasted"
+    },
+    "answer_contains": {
+      "score": null,
+      "detail": "no required text"
+    },
+    "answer_must_not_match": {
+      "score": null,
+      "detail": "no forbidden pattern"
+    }
+  },
+  "passed": false,
+  "usage": {
+    "steps": 3,
+    "tool_calls": 2,
+    "prompt_tokens": 3381,
+    "completion_tokens": 272,
+    "latency_s": 69.115,
+    "cost_usd": 0.0
+  },
+  "critique": "The assistant failed to include relevant context from the `get_service` tool, which could provide crucial details. It should integrate more tools to gather comprehensive information before drafting tickets.",
+  "run": 3
+}

@@ -9,23 +9,23 @@
 - **Improvement loop (`src/improve.py`):** runs the current artifact on **train only**, aggregates failures per metric plus critiques, and asks the model for targeted, general edits. Candidates are rejected if they mention task ids, copy train prompt text, use real service names / PR numbers in rules, drop existing rules without a reason, or have malformed tool definitions. A candidate is kept only if the train score does not drop. Dev is used only for the baseline and final measurements.
 
 ## What the feedback loop changed
-**Status at submission:** the final edit-only run (run 3) was still in progress on CPU-only Ollama, so this covers what had finished. Results for later versions will be pushed as an update.
+**Status:** the edit-only run (run 3) has finished and the final artifact, v3, has been measured on train and dev (3 runs per task). This section was updated after the first submission, which was made while the run was still going.
 
-- **v3 (accepted by the loop's rule):** with few-shots frozen, the proposer added two rules to the v0 prompt: "Always include all required values from tool results in the answer." and "Correctly classify outcomes based on the assistant's response." Reason logged in the CHANGELOG: the weakest train metrics were `answer_contains` and `outcome`. Train score went 0.743 → 0.761 and pass rate 0.31 → 0.33, which is one more passing run out of 36 (T06 went 0/3 → 3/3, T12 went 2/3 → 0/3). That is a small change within noise, and the second rule is vague. v3 has not been measured on dev.
-- **v4:** still being evaluated on train when I submitted.
+- **v3 (accepted by the loop's rule):** with few-shots frozen, the proposer added two rules to the v0 prompt: "Always include all required values from tool results in the answer." and "Correctly classify outcomes based on the assistant's response." Reason logged in the CHANGELOG: the weakest train metrics were `answer_contains` and `outcome`. Train score went 0.743 → 0.761 and pass rate 0.31 → 0.33, which is one more passing run out of 36 (T06 went 0/3 → 3/3, T12 went 2/3 → 0/3). That is a small change within noise, and the second rule is vague. On dev (measurement only) v3 is mixed: pass rate 0.17 → 0.39, but overall score 0.758 → 0.665 (see below).
+- **v4 (rejected):** it added reworded versions of the same two rules and reworded the `get_service` description. Train score went 0.761 → 0.749 and pass rate 0.33 → 0.28, so it was rejected and **v3 is the final artifact**.
 - **Run 2 (few-shot proposer, tightened validator):** no candidate. All 6 proposals were rejected before testing (few-shot tool calls with missing or unknown arguments, or real service names and PR numbers). Both iterations are logged as NO CANDIDATE.
 
 **Superseded first attempt (v1, v2):** the first loop could also generate few-shots. Train score rose (0.743 → 0.809 → 0.823), but inspection showed the generated few-shots mirrored train situations with real entities (e.g. real PR numbers, the payments P2 case), contained wrong facts and had broken tool calls; v2 also regressed the fault-recovery task. I treated this as overfitting, marked v1/v2 as superseded, froze the few-shots at v0 and restricted the optimizer to edit-only changes on the system prompt and tool descriptions.
 
-| Split | Baseline (v0) score / pass rate | Latest accepted (v3) score / pass rate |
+| Split | Baseline (v0) score / pass rate | Final (v3) score / pass rate |
 |---|---|---|
 | Train | 0.743 / 0.31 | 0.761 / 0.33 |
-| Dev | 0.758 / 0.17 | not measured (the final run was still in progress) |
+| Dev | 0.758 / 0.17 | 0.665 / 0.39 |
 
 Full per-metric results: `metrics_report.md` (3 runs per task).
 
 ## What still fails
-Based on the baseline (v0) and v3 train grades; no dev grades exist for v3.
+Based on the baseline (v0) and final (v3) grades. The overall result is **not a clear improvement**: on dev the pass rate rose (D02 now passes 3/3, D05 1/3) but the overall score fell from 0.758 to 0.665. Dev `outcome` fell 0.50 → 0.39, `efficiency` 0.75 → 0.67 and `tool_args` (one ticket task) 1.0 → 0.0, while `answer_contains` rose 0.33 → 0.67 and `tool_selection` 0.60 → 0.70. With 6 dev tasks, a couple of flips explain most of this. D03, D04 and D06 still pass 0 of 3 runs.
 - **`answer_contains`** is weakest (v0: train 0.40, dev 0.33; v3 train 0.40, unchanged). Answers leave out required values: after a tool error the agent says "try again later" instead of retrying, and multi-tool answers miss the second lookup.
 - **`outcome`** (v0: train 0.53, dev 0.50; v3 train 0.58). Unknown-entity questions are labelled "clarify" instead of "admit unknown", vague requests get answered instead of a clarifying question, and some fault-recovery answers read as "unknown".
 - **`tool_selection`** (v0: train 0.70, dev 0.60). The agent skips `search_docs` for docs questions, skips `get_service` in multi-tool tasks, and calls `create_ticket_draft` on vague or refused requests.
